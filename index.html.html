@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي BEM 2026 - من سيربح المليون</title>
+    <style>
+        :root { --gold: #f1c40f; --blue-dark: #000033; --blue-light: #000066; }
+        body { 
+            background: radial-gradient(circle, var(--blue-light), var(--blue-dark)); 
+            color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; display: flex; flex-direction: column; height: 100vh;
+        }
+        .header { background: rgba(0,0,0,0.7); padding: 15px; border-bottom: 3px solid var(--gold); text-align: center; }
+        .timer { font-size: 24px; color: var(--gold); font-weight: bold; margin-top: 5px; }
+        
+        .game-area { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        
+        .question-box {
+            background: linear-gradient(to bottom, #000099, #000044);
+            border: 2px solid var(--gold); border-radius: 50px;
+            padding: 25px 40px; font-size: 24px; width: 80%; max-width: 800px;
+            text-align: center; margin-bottom: 30px; box-shadow: 0 0 20px rgba(241, 196, 15, 0.3);
+        }
+
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 85%; max-width: 850px; }
+        button {
+            background: rgba(0,0,0,0.6); color: white; border: 1px solid var(--gold);
+            padding: 18px; border-radius: 40px; font-size: 18px;
+            cursor: pointer; transition: 0.2s; text-align: right; padding-right: 30px;
+        }
+        button:hover { background: var(--gold); color: black; font-weight: bold; }
+        button.correct { background: #27ae60 !important; color: white; border-color: #fff; }
+        button.wrong { background: #c0392b !important; color: white; border-color: #fff; }
+
+        .footer { padding: 15px; text-align: center; font-size: 14px; color: #aaa; }
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop>
+        <source src="https://www.soundboard.com/handler/Downloadaudio.ashx?id=255743" type="audio/mpeg">
+    </audio>
+
+    <div class="header">
+        <h2 id="subject-tag" style="margin:0; color: var(--gold);">استعد للتحدي!</h2>
+        <div class="timer">الوقت المتبقي: <span id="time-left">30</span>ث</div>
+    </div>
+
+    <div class="game-area">
+        <div class="question-box" id="question-text">اضغط على أي إجابة لبدء الموسيقى واللعب!</div>
+        <div class="options-grid">
+            <button onclick="checkAnswer(0)" id="btn0">الخيار الأول</button>
+            <button onclick="checkAnswer(1)" id="btn1">الخيار الثاني</button>
+            <button onclick="checkAnswer(2)" id="btn2">الخيار الثالث</button>
+            <button onclick="checkAnswer(3)" id="btn3">الخيار الرابع</button>
+        </div>
+    </div>
+
+    <div class="footer">قناة ZIAD_DZ - طريقك نحو نجاح BEM 2026</div>
+
+<script>
+    const allQuestions = [
+        // 1. لغة عربية
+        { s: "لغة عربية", q: "ما نوع البدل في: 'أكلتُ الرغيفَ ثلثَهُ'؟", o: ["بدل اشتمال", "بدل جزء من كل", "بدل كل من كل", "بدل مباين"], c: 1 },
+        { s: "لغة عربية", q: "إعراب الاسم بعد 'لولا' دائماً يكون:", o: ["خبر", "فاعل", "مبتدأ خبره محذوف", "مضاف إليه"], c: 2 },
+        { s: "لغة عربية", q: "ما نوع الصورة البيانية في 'ابتسم القدر'؟", o: ["تشبيه بليغ", "استعارة تصريحية", "استعارة مكنية", "كناية"], c: 2 },
+        { s: "لغة عربية", q: "الاسم المنصوب الذي يأتي لبيان سبب وقوع الفعل:", o: ["مفعول به", "مفعول لأجله", "مفعول مطلق", "حال"], c: 1 },
+        { s: "لغة عربية", q: "إعراب 'يومئذٍ' هو ظرف زمان مبني على:", o: ["الفتح", "السكون", "الكسر", "الضم"], c: 2 },
+
+        // 2. رياضيات
+        { s: "رياضيات", q: "إذا كان القاسم المشترك الأكبر (PGCD) لعددين هو 1 فهما:", o: ["زوجيان", "أوليان فيما بينهما", "فرديان", "متطابقان"], c: 1 },
+        { s: "رياضيات", q: "المتطابقة الشهيرة (a-b)² تساوي:", o: ["a²+b²", "a²-b²", "a²+b²-2ab", "a²+b²+2ab"], c: 2 },
+        { s: "رياضيات", q: "جذر العدد 144 هو:", o: ["12", "14", "10", "16"], c: 0 },
+        { s: "رياضيات", q: "ميل المستقيم الموازي لمحور الفواصل هو:", o: ["1", "غير منتهي", "0", "-1"], c: 2 },
+        { s: "رياضيات", q: "مجموع زوايا أي مثلث يساوي بالدرجات:", o: ["90", "360", "180", "270"], c: 2 },
+
+        // 3. فيزياء
+        { s: "فيزياء", q: "وحدة قياس الشحنة الكهربائية هي:", o: ["الفولت", "الأمبير", "الكولوم", "الأوم"], c: 2 },
+        { s: "فيزياء", q: "الغرض من استخدام المنصهرة في الدارة هو:", o: ["زيادة التيار", "حماية الأجهزة", "قياس الجهد", "توفير الطاقة"], c: 1 },
+        { s: "فيزياء", q: "رمز التيار الكهربائي المستمر هو:", o: ["AC", "DC / =", "~", "Hz"], c: 1 },
+        { s: "فيزياء", q: "عند التحليل الكهربائي للماء، الغاز الذي يحدث فرقعة هو:", o: ["الأكسجين", "الهيدروجين", "الكلور", "النيتروجين"], c: 1 },
+        { s: "فيزياء", q: "الفعلين المتبادلين بين جملتين ميكانيكيتين يكونان:", o: ["مختلفين في الشدة", "لهما نفس المنحى", "في نفس الاتجاه", "غير متزامنين"], c: 1 },
+
+        // 4. علوم الطبيعة والحياة
+        { s: "علوم", q: "الإنزيم الموجود في اللعاب هو:", o: ["البروتياز", "الليبار", "الأميلاز", "المالتاز"], c: 2 },
+        { s: "علوم", q: "المكان الرئيسي لامتصاص المغذيات هو:", o: ["المعدة", "المعي الدقيق", "المعي الغليظ", "المرئ"], c: 1 },
+        { s: "علوم", q: "الكريات الحمراء تنقل الغازات بفضل مادة:", o: ["الهيموغلوبين", "البلازما", "الصفائح", "الأجسام المضادة"], c: 0 },
+        { s: "علوم", q: "تعتبر القشرة المخية مركزاً للمنعكسات:", o: ["الفطرية", "الإرادية", "اللاإرادية", "النخاعية"], c: 1 },
+        { s: "علوم", q: "المجموعات الدموية التي يمكنها استقبال الدم من الكل هي:", o: ["O+", "A+", "AB+", "B-"], c: 2 },
+
+        // 5. تاريخ
+        { s: "تاريخ", q: "في أي سنة وقعت معركة نافارين؟", o: ["1827", "1830", "1954", "1847"], c: 0 },
+        { s: "تاريخ", q: "من هو بطل المقاومة في الشرق الجزائري (قسنطينة)؟", o: ["الأمير عبد القادر", "أحمد باي", "المقراني", "الشيخ بوعمامة"], c: 1 },
+        { s: "تاريخ", q: "تاريخ اندلاع الثورة التحريرية هو:", o: ["20 أوت", "1 نوفمبر", "19 مارس", "5 جويلية"], c: 1 },
+        { s: "تاريخ", q: "أين انعقد مؤتمر الصومام؟", o: ["باتنة", "بجاية (إيفري)", "تلمسان", "الجزائر العاصمة"], c: 1 },
+        { s: "تاريخ", q: "من هو أول رئيس للحكومة المؤقتة؟", o: ["بن بلة", "فرحات عباس", "بن خدة", "بوضياف"], c: 1 },
+
+        // 6. جغرافيا
+        { s: "جغرافيا", q: "كم تبلغ مساحة الجزائر تقريباً؟", o: ["1.5 مليون كلم²", "2.38 مليون كلم²", "3 مليون كلم²", "900 ألف كلم²"], c: 1 },
+        { s: "جغرافيا", q: "أعلى قمة في الجزائر هي قمة تاهات بآتاكور في جبال:", o: ["الأوراس", "الهقار", "جرجرة", "الونشريس"], c: 1 },
+        { s: "جغرافيا", q: "يسود المناخ المتوسطي في منطقة:", o: ["الجنوب", "الهضاب العليا", "الشريط الساحلي", "الصحراء الكبرى"], c: 2 },
+        { s: "جغرافيا", q: "ما هي الظاهرة الطبيعية التي تسمى 'الريح الحمراء'؟", o: ["السيروكو", "الإعصار", "التسونامي", "الفيضان"], c: 0 },
+        { s: "جغرافيا", q: "تعتبر الجزائر أكبر دولة من حيث المساحة في:", o: ["إفريقيا فقط", "العالم العربي فقط", "إفريقيا والعالم العربي", "العالم"], c: 2 },
+
+        // 7. English
+        { s: "English", q: "The plural of 'CHILD' is:", o: ["Childs", "Children", "Childrens", "Childes"], c: 1 },
+        { s: "English", q: "I have been studying ______ two hours.", o: ["Since", "For", "During", "From"], c: 1 },
+        { s: "English", q: "A person who designs buildings is an:", o: ["Engineer", "Architect", "Doctor", "Teacher"], c: 1 },
+        { s: "English", q: "The opposite of 'Safe' is:", o: ["Danger", "Dangerous", "Dangered", "Safely"], c: 1 },
+        { s: "English", q: "Which prefix is used for 'Happy'?", o: ["In-", "Im-", "Un-", "Dis-"], c: 2 },
+
+        // 8. Français
+        { s: "Français", q: "Le participe passé du verbe 'FINIR' est :", o: ["Fini", "Finie", "Finis", "Finissant"], c: 0 },
+        { s: "Français", q: "Quel est le synonyme de 'Magnifique' ?", o: ["Laid", "Splendide", "Petit", "Mince"], c: 1 },
+        { s: "Français", q: "La ponctuation utilisée dans un dialogue :", o: ["Point", "Virgule", "Guillemets", "Parenthèses"], c: 2 },
+        { s: "Français", q: "L'adjectif qualificatif dans 'Une belle ville' :", o: ["Une", "Belle", "Ville", "Est"], c: 1 },
+        { s: "Français", q: "Le verbe 'ALLER' est un verbe du :", o: ["1er groupe", "2ème groupe", "3ème groupe", "4ème groupe"], c: 2 },
+
+        // 9. إسلامية ومدنية
+        { s: "تربية إسلامية", q: "ما هو الركن الثالث من أركان الإسلام؟", o: ["الصلاة", "الزكاة", "الصوم", "الحج"], c: 1 },
+        { s: "تربية إسلامية", q: "أول من آمن من الرجال بالرسول ﷺ هو:", o: ["عمر بن الخطاب", "علي بن أبي طالب", "أبو بكر الصديق", "عثمان بن عفان"], c: 2 },
+        { s: "تربية مدنية", q: "من شروط الترشح لرئاسة الجمهورية بلوغ سن:", o: ["35 سنة", "40 سنة", "25 سنة", "30 سنة"], c: 1 },
+        { s: "تربية مدنية", q: "الصلح هو إجراء ______ لفض النزاعات:", o: ["إجباري", "ودي", "قضائي", "دولي"], c: 1 },
+        { s: "تربية مدنية", q: "تعتبر البلدية قاعدة اللامركزية وهي مؤسسة:", o: ["اقتصادية", "عمومية إدارية", "عسكرية", "دينية"], c: 1 }
+    ];
+
+    let currentIdx = 0;
+    let timer;
+    let timeLeft = 30;
+
+    function startTimer() {
+        clearInterval(timer);
+        timeLeft = 30;
+        document.getElementById("time-left").innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById("time-left").innerText = timeLeft;
+            if(timeLeft <= 0) {
+                clearInterval(timer);
+                alert("انتهى الوقت! حاول مجدداً.");
+                location.reload();
+            }
+        }, 1000);
+    }
+
+    function loadQuestion() {
+        startTimer();
+        const q = allQuestions[currentIdx];
+        document.getElementById("subject-tag").innerText = "المادة: " + q.s;
+        document.getElementById("question-text").innerText = q.q;
+        for(let i=0; i<4; i++) {
+            const btn = document.getElementById("btn" + i);
+            btn.innerText = q.o[i];
+            btn.className = "";
+        }
+    }
+
+    function checkAnswer(selected) {
+        document.getElementById("bgMusic").play();
+        const correct = allQuestions[currentIdx].c;
+        const btn = document.getElementById("btn" + selected);
+
+        if(selected === correct) {
+            btn.className = "correct";
+            clearInterval(timer);
+            currentIdx++;
+            if(currentIdx < allQuestions.length) {
+                setTimeout(loadQuestion, 1200);
+            } else {
+                alert("مبروك يا بطل! لقد أكملت 45 سؤالاً بنجاح! أنت مستعد لـ BEM 2026.");
+            }
+        } else {
+            btn.className = "wrong";
+            clearInterval(timer);
+            setTimeout(() => {
+                alert("للأسف إجابة خاطئة! رصيدك توقف هنا.");
+                location.reload();
+            }, 500);
+        }
+    }
+
+    loadQuestion();
+</script>
+</body>
+</html>
